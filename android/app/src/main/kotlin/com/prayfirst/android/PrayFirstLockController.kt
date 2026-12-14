@@ -207,30 +207,69 @@ class PrayFirstLockController(
         pendingCompletionKeys: Set<String> = emptySet(),
         pendingMissedKeys: Set<String> = emptySet()
     ) {
-        currentSchedule = schedule
         val normalizedPendingComp = pendingCompletionKeys.map { it.trim().lowercase() }.toSet()
         val normalizedPendingMissed = pendingMissedKeys.map { it.trim().lowercase() }.toSet()
 
-        for (window in schedule.windows) {
+        val reconciledWindows = schedule.windows.map { window ->
             val windowDateKey = resolveWindowDateKey(schedule, window)
             val compositeKey = completionCompositeKey(windowDateKey, window.key)
-            if (window.completed) {
-                locallyCompletedKeys.add(compositeKey)
-                locallyMissedKeys.remove(compositeKey)
-            } else if (window.missed) {
-                locallyMissedKeys.add(compositeKey)
-                locallyCompletedKeys.remove(compositeKey)
-            } else {
-                if (!normalizedPendingComp.contains(compositeKey)) {
-                    locallyCompletedKeys.remove(compositeKey)
-                }
-                if (!normalizedPendingMissed.contains(compositeKey)) {
+            val hasPendingComp = normalizedPendingComp.contains(compositeKey)
+            val hasPendingMissed = normalizedPendingMissed.contains(compositeKey)
+
+            when {
+                hasPendingComp && !hasPendingMissed -> {
+                    locallyCompletedKeys.add(compositeKey)
                     locallyMissedKeys.remove(compositeKey)
+                    if (!window.completed || window.missed) {
+                        window.copy(completed = true, missed = false)
+                    } else {
+                        window
+                    }
+                }
+                hasPendingMissed && !hasPendingComp -> {
+                    locallyMissedKeys.add(compositeKey)
+                    locallyCompletedKeys.remove(compositeKey)
+                    if (window.completed || !window.missed) {
+                        window.copy(completed = false, missed = true)
+                    } else {
+                        window
+                    }
+                }
+                hasPendingComp && hasPendingMissed -> {
+                    locallyCompletedKeys.add(compositeKey)
+                    locallyMissedKeys.remove(compositeKey)
+                    if (!window.completed || window.missed) {
+                        window.copy(completed = true, missed = false)
+                    } else {
+                        window
+                    }
+                }
+                window.completed -> {
+                    locallyCompletedKeys.add(compositeKey)
+                    locallyMissedKeys.remove(compositeKey)
+                    window
+                }
+                window.missed -> {
+                    locallyMissedKeys.add(compositeKey)
+                    locallyCompletedKeys.remove(compositeKey)
+                    window
+                }
+                else -> {
+                    locallyCompletedKeys.remove(compositeKey)
+                    locallyMissedKeys.remove(compositeKey)
+                    window
                 }
             }
         }
 
-        if (!schedule.enabled || schedule.protectedPackages.isEmpty()) {
+        val reconciledSchedule = if (reconciledWindows != schedule.windows) {
+            schedule.copy(windows = reconciledWindows)
+        } else {
+            schedule
+        }
+        currentSchedule = reconciledSchedule
+
+        if (!reconciledSchedule.enabled || reconciledSchedule.protectedPackages.isEmpty()) {
             pendingPrayerLocks.clear()
             if (activeFocusSession == null) {
                 clearHomeReturnGuard()
@@ -238,7 +277,7 @@ class PrayFirstLockController(
             return
         }
 
-        pruneResolvedPendingLocks(schedule, normalizedPendingComp, normalizedPendingMissed)
+        pruneResolvedPendingLocks(reconciledSchedule, normalizedPendingComp, normalizedPendingMissed)
     }
 
     @Synchronized

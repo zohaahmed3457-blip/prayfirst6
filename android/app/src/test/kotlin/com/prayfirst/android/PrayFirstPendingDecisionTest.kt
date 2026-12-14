@@ -337,6 +337,40 @@ class PrayFirstPendingDecisionTest {
         assertEquals(setOf("2026-12-01_maghrib"), storeCompleted.getPendingCompletionKeys())
     }
 
+    @Test
+    fun `scenario 11 - persisted missed and completion decisions override conflicting stale schedule window flags`() {
+        val controller = PrayFirstLockController()
+        val staleConflictJson = buildFullDayJson(
+            asrCompleted = false,
+            asrMissed = true
+        )
+
+        assertTrue(
+            controller.syncFromJson(
+                json = staleConflictJson,
+                pendingCompletionKeys = setOf("2026-12-01_asr"),
+                pendingMissedKeys = setOf("2026-12-01_dhuhr")
+            )
+        )
+
+        val schedule = controller.getSchedule()!!
+        val dhuhrWindow = schedule.windows.first { it.key == "dhuhr" }
+        val asrWindow = schedule.windows.first { it.key == "asr" }
+
+        assertTrue(controller.getMissedKeys().contains("2026-12-01_dhuhr"))
+        assertFalse(controller.getMissedKeys().contains("2026-12-01_asr"))
+
+        assertFalse(dhuhrWindow.completed)
+        assertTrue(dhuhrWindow.missed)
+        assertFalse(controller.isWindowCompleted(schedule, dhuhrWindow))
+        assertTrue(controller.isWindowMissed(schedule, dhuhrWindow))
+
+        assertTrue(asrWindow.completed)
+        assertFalse(asrWindow.missed)
+        assertTrue(controller.isWindowCompleted(schedule, asrWindow))
+        assertFalse(controller.isWindowMissed(schedule, asrWindow))
+    }
+
     private fun createInMemoryStore(): PrayFirstScheduleStore {
         return PrayFirstScheduleStore(InMemorySharedPreferences())
     }

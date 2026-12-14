@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --pf-bg: #FAF9F6;
+    --pf-surface: #FFFFFF;
+    --pf-surface-muted: #F3F2EE;
+    --pf-text: #1C1D1B;
+    --pf-text-muted: #5B5E58;
+    --pf-border: #E5E4DE;
+    --pf-accent: #1B4D3E;
+    --pf-accent-hover: #153D31;
+    --pf-gold: #9A7B3E;
+  }
+
+  .dark {
+    --pf-bg: #111311;
+    --pf-surface: #191C19;
+    --pf-surface-muted: #212521;
+    --pf-text: #F2F2EE;
+    --pf-text-muted: #A0A49C;
+    --pf-border: #2A2E2A;
+    --pf-accent: #2E7D63;
+    --pf-accent-hover: #256852;
+    --pf-gold: #C4A564;
+  }
+
+  html {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--pf-bg);
+    color: var(--pf-text);
+  }
+
+  button,
+  a,
+  select,
+  input,
+  [role="button"],
+  [role="checkbox"],
+  [role="switch"] {
+    touch-action: manipulation;
+  }
+}
+
+.pf-list-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
+}
+
+.font-arabic {
+  font-family: 'Noto Naskh Arabic', 'Amiri', serif;
+  line-height: 2.1;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

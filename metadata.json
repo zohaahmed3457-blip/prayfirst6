@@ -1,0 +1,6 @@
+{
+  "name": "PrayFirst",
+  "description": "Pray First. Everything Else Later. A calm Muslim digital-discipline application built around Salah times.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

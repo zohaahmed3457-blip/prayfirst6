@@ -1,0 +1,371 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user settings, prayer calculation preferences, Salah Lock configuration, protected apps, and Ramadan preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "User email (isolated to owner read/write only)."
+        },
+        "onboardingCompleted": {
+          "type": "boolean"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark", "system"],
+          "maxLength": 16
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "location": {
+          "type": "object",
+          "description": "Latitude, longitude, timezone, mode, and readable label."
+        },
+        "prayerSettings": {
+          "type": "object",
+          "description": "Calculation method, madhab, manual minute adjustments, and notification preferences."
+        },
+        "lockSettings": {
+          "type": "object",
+          "description": "Enabled toggle, lock style, completion mode, grace period, per-prayer durations, Jumuah mode, and anti-bypass preferences."
+        },
+        "protectedAppIds": {
+          "type": "array",
+          "description": "List of selected app identifiers to restrict during Salah Lock."
+        },
+        "ramadanSettings": {
+          "type": "object",
+          "description": "Ramadan tracker and reminder settings."
+        },
+        "subscriptionTier": {
+          "type": "string",
+          "enum": ["free"],
+          "maxLength": 20,
+          "description": "Subscription tier (client creation restricted to free)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "onboardingCompleted",
+        "theme",
+        "language",
+        "location",
+        "prayerSettings",
+        "lockSettings",
+        "protectedAppIds",
+        "ramadanSettings",
+        "subscriptionTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrayerHistoryDay": {
+      "title": "PrayerHistoryDay",
+      "description": "Daily record of actual Salah completions and protected screen-time metrics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "dateKey": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "prayers": {
+          "type": "object",
+          "description": "Map of fajr, dhuhr, asr, maghrib, isha completion states."
+        },
+        "protectedMinutes": {
+          "type": "number"
+        },
+        "distractionsBlocked": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "prayers",
+        "protectedMinutes",
+        "distractionsBlocked",
+        "updatedAt"
+      ]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "User focus session record for Quran, Study, Work, Reading, or Sleep.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "enum": ["quran", "study", "work", "reading", "sleep"],
+          "maxLength": 20
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "blockedAppIds": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed", "cancelled"],
+          "maxLength": 20
+        },
+        "startedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "endedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "durationMinutes",
+        "blockedAppIds",
+        "status",
+        "startedAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuranProgress": {
+      "title": "QuranProgress",
+      "description": "User Quran reading progress, bookmarks, and favorite Dua IDs.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "lastSurah": {
+          "type": "number"
+        },
+        "lastAyah": {
+          "type": "number"
+        },
+        "dailyGoalPages": {
+          "type": "number"
+        },
+        "pagesReadToday": {
+          "type": "number"
+        },
+        "bookmarkedSurahs": {
+          "type": "array"
+        },
+        "duaFavoriteIds": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "lastSurah",
+        "lastAyah",
+        "dailyGoalPages",
+        "pagesReadToday",
+        "bookmarkedSurahs",
+        "duaFavoriteIds",
+        "updatedAt"
+      ]
+    },
+    "FamilyRelationship": {
+      "title": "FamilyRelationship",
+      "description": "Privacy-preserving family accountability link sharing only explicit Salah consistency status (never photos or private activity).",
+      "type": "object",
+      "properties": {
+        "parentUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "childUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "childLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "active", "revoked"],
+          "maxLength": 16
+        },
+        "shareConsistencyOnly": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "parentUid",
+        "childUid",
+        "childLabel",
+        "status",
+        "shareConsistencyOnly",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SalahLockEvent": {
+      "title": "SalahLockEvent",
+      "description": "Record of a Salah Lock session including prayer, date, start time, completion/unlock state, completion method, and duration.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "prayerKey": {
+          "type": "string",
+          "enum": ["fajr", "dhuhr", "asr", "maghrib", "isha"],
+          "maxLength": 16
+        },
+        "prayerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "dateKey": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "lockStartedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "unlockedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "completionMethod": {
+          "type": "string",
+          "enum": ["honor", "janamaz", "accountability", "none"],
+          "maxLength": 20
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed", "ended", "interrupted"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "prayerKey",
+        "prayerName",
+        "dateKey",
+        "lockStartedAtIso",
+        "completed",
+        "completionMethod",
+        "durationMinutes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile, prayer preferences, lock settings, and protected apps."
+    },
+    "/users/{userId}/prayerHistory/{dateKey}": {
+      "schema": { "$ref": "#/entities/PrayerHistoryDay" },
+      "description": "Owner-only daily Salah completion logs and protected minutes."
+    },
+    "/users/{userId}/focusSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Owner-only focus sessions."
+    },
+    "/users/{userId}/lockEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/SalahLockEvent" },
+      "description": "Owner-only Salah Lock activation and completion history."
+    },
+    "/users/{userId}/quranState/{docId}": {
+      "schema": { "$ref": "#/entities/QuranProgress" },
+      "description": "Owner-only Quran reading state and Dua favorites."
+    },
+    "/familyLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/FamilyRelationship" },
+      "description": "Explicitly consented parent-child accountability link."
+    }
+  }
+}

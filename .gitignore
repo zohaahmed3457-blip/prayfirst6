@@ -1,0 +1,21 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+
+
+# Local generated files
+.aistudio/artifacts/
+android/.kotlin/
+public/app-debug.apk
+public/assets/aistudio/

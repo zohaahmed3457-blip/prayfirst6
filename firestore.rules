@@ -1,0 +1,436 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.size() == 10 && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 100));
+    }
+
+    function isValidIntList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is number);
+    }
+
+    function isValidLocation(loc) {
+      return loc is map
+        && loc.keys().hasAll(['mode', 'label', 'latitude', 'longitude', 'timezone'])
+        && loc.keys().hasOnly(['mode', 'label', 'latitude', 'longitude', 'timezone'])
+        && (loc.mode in ['auto', 'manual'])
+        && loc.label is string && loc.label.size() >= 1 && loc.label.size() <= 120
+        && loc.latitude is number && loc.latitude >= -90 && loc.latitude <= 90
+        && loc.longitude is number && loc.longitude >= -180 && loc.longitude <= 180
+        && loc.timezone is string && loc.timezone.size() >= 1 && loc.timezone.size() <= 64;
+    }
+
+    function isValidAdjustments(adj) {
+      return adj is map
+        && adj.keys().hasAll(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && adj.keys().hasOnly(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && adj.fajr is number && adj.fajr >= -60 && adj.fajr <= 60
+        && adj.dhuhr is number && adj.dhuhr >= -60 && adj.dhuhr <= 60
+        && adj.asr is number && adj.asr >= -60 && adj.asr <= 60
+        && adj.maghrib is number && adj.maghrib >= -60 && adj.maghrib <= 60
+        && adj.isha is number && adj.isha >= -60 && adj.isha <= 60;
+    }
+
+    function isValidPrayerSettings(ps) {
+      return ps is map
+        && ps.keys().hasAll([
+          'method', 'madhab', 'adjustments',
+          'notificationsEnabled', 'notifyBeforeMinutes',
+          'notifyAtStart', 'notifyLockActive', 'notifyLockEnding'
+        ])
+        && ps.keys().hasOnly([
+          'method', 'madhab', 'adjustments',
+          'notificationsEnabled', 'notifyBeforeMinutes',
+          'notifyAtStart', 'notifyLockActive', 'notifyLockEnding'
+        ])
+        && ps.method is string && ps.method.size() >= 1 && ps.method.size() <= 40
+        && (ps.madhab in ['shafi', 'hanafi'])
+        && isValidAdjustments(ps.adjustments)
+        && ps.notificationsEnabled is bool
+        && ps.notifyBeforeMinutes is number && ps.notifyBeforeMinutes >= 0 && ps.notifyBeforeMinutes <= 60
+        && ps.notifyAtStart is bool
+        && ps.notifyLockActive is bool
+        && ps.notifyLockEnding is bool;
+    }
+
+    function isValidDurations(dur) {
+      return dur is map
+        && dur.keys().hasAll(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && dur.keys().hasOnly(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && dur.fajr is number && dur.fajr >= 5 && dur.fajr <= 90
+        && dur.dhuhr is number && dur.dhuhr >= 5 && dur.dhuhr <= 90
+        && dur.asr is number && dur.asr >= 5 && dur.asr <= 90
+        && dur.maghrib is number && dur.maghrib >= 5 && dur.maghrib <= 90
+        && dur.isha is number && dur.isha >= 5 && dur.isha <= 90;
+    }
+
+    function isValidLockSettings(ls) {
+      return ls is map
+        && ls.keys().hasAll([
+          'lockStyle', 'completionMode', 'gracePeriodMinutes',
+          'durations', 'jumuahModeEnabled', 'antiBypassWarnings'
+        ])
+        && ls.keys().hasOnly([
+          'enabled', 'lockStyle', 'completionMode', 'gracePeriodMinutes',
+          'durations', 'jumuahModeEnabled', 'antiBypassWarnings'
+        ])
+        && (!('enabled' in ls) || ls.enabled is bool)
+        && (ls.lockStyle in ['gentle', 'standard', 'strict'])
+        && (ls.completionMode in ['honor', 'janamaz', 'accountability'])
+        && ls.gracePeriodMinutes is number && ls.gracePeriodMinutes >= 0 && ls.gracePeriodMinutes <= 15
+        && isValidDurations(ls.durations)
+        && ls.jumuahModeEnabled is bool
+        && ls.antiBypassWarnings is bool;
+    }
+
+    function isValidRamadanSettings(rs) {
+      return rs is map
+        && rs.keys().hasAll([
+          'enabled', 'suhoorReminderMinutes', 'iftarReminderMinutes',
+          'dailyQuranPagesGoal', 'lastTenNightsMode'
+        ])
+        && rs.keys().hasOnly([
+          'enabled', 'suhoorReminderMinutes', 'iftarReminderMinutes',
+          'dailyQuranPagesGoal', 'lastTenNightsMode'
+        ])
+        && rs.enabled is bool
+        && rs.suhoorReminderMinutes is number && rs.suhoorReminderMinutes >= 5 && rs.suhoorReminderMinutes <= 90
+        && rs.iftarReminderMinutes is number && rs.iftarReminderMinutes >= 0 && rs.iftarReminderMinutes <= 60
+        && rs.dailyQuranPagesGoal is number && rs.dailyQuranPagesGoal >= 1 && rs.dailyQuranPagesGoal <= 100
+        && rs.lastTenNightsMode is bool;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'onboardingCompleted', 'theme', 'language',
+          'location', 'prayerSettings', 'lockSettings', 'protectedAppIds',
+          'ramadanSettings', 'subscriptionTier', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'onboardingCompleted', 'theme', 'language',
+          'location', 'prayerSettings', 'lockSettings', 'protectedAppIds',
+          'ramadanSettings', 'subscriptionTier', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && data.onboardingCompleted is bool
+        && (data.theme in ['light', 'dark', 'system'])
+        && data.language is string && data.language.size() >= 2 && data.language.size() <= 10
+        && isValidLocation(data.location)
+        && isValidPrayerSettings(data.prayerSettings)
+        && isValidLockSettings(data.lockSettings)
+        && isValidStringList(data.protectedAppIds, 40)
+        && isValidRamadanSettings(data.ramadanSettings)
+        && data.subscriptionTier == 'free'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrayerEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['completed', 'completedAtIso', 'method', 'scheduledTimeIso'])
+        && entry.keys().hasOnly(['completed', 'completedAtIso', 'method', 'scheduledTimeIso'])
+        && entry.completed is bool
+        && entry.completedAtIso is string && entry.completedAtIso.size() <= 40
+        && (entry.method in ['honor', 'janamaz', 'accountability', 'none'])
+        && entry.scheduledTimeIso is string && entry.scheduledTimeIso.size() <= 40;
+    }
+
+    function isValidPrayerMap(prayers) {
+      return prayers is map
+        && prayers.keys().hasAll(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && prayers.keys().hasOnly(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && isValidPrayerEntry(prayers.fajr)
+        && isValidPrayerEntry(prayers.dhuhr)
+        && isValidPrayerEntry(prayers.asr)
+        && isValidPrayerEntry(prayers.maghrib)
+        && isValidPrayerEntry(prayers.isha);
+    }
+
+    function isValidPrayerHistoryDay(data) {
+      return data.keys().hasAll([
+          'userId', 'dateKey', 'prayers', 'protectedMinutes', 'distractionsBlocked', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'dateKey', 'prayers', 'protectedMinutes', 'distractionsBlocked', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidDateKey(data.dateKey)
+        && isValidPrayerMap(data.prayers)
+        && data.protectedMinutes is number && data.protectedMinutes >= 0 && data.protectedMinutes <= 1440
+        && data.distractionsBlocked is number && data.distractionsBlocked >= 0 && data.distractionsBlocked <= 5000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFocusSession(data) {
+      return data.keys().hasAll([
+          'userId', 'category', 'durationMinutes', 'blockedAppIds',
+          'status', 'startedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'category', 'durationMinutes', 'blockedAppIds',
+          'status', 'startedAtIso', 'endedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && (data.category in ['quran', 'study', 'work', 'reading', 'sleep'])
+        && data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 480
+        && isValidStringList(data.blockedAppIds, 40)
+        && (data.status in ['active', 'completed', 'cancelled'])
+        && data.startedAtIso is string && data.startedAtIso.size() >= 1 && data.startedAtIso.size() <= 40
+        && (!('endedAtIso' in data) || (data.endedAtIso is string && data.endedAtIso.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLockEvent(data) {
+      return data.keys().hasAll([
+          'userId', 'prayerKey', 'prayerName', 'dateKey', 'lockStartedAtIso',
+          'completed', 'completionMethod', 'durationMinutes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'prayerKey', 'prayerName', 'dateKey', 'lockStartedAtIso',
+          'unlockedAtIso', 'completed', 'completionMethod', 'durationMinutes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && (data.prayerKey in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && data.prayerName is string && data.prayerName.size() >= 1 && data.prayerName.size() <= 24
+        && isValidDateKey(data.dateKey)
+        && data.lockStartedAtIso is string && data.lockStartedAtIso.size() >= 1 && data.lockStartedAtIso.size() <= 40
+        && (!('unlockedAtIso' in data) || (data.unlockedAtIso is string && data.unlockedAtIso.size() <= 40))
+        && data.completed is bool
+        && (data.completionMethod in ['honor', 'janamaz', 'accountability', 'none'])
+        && data.durationMinutes is number && data.durationMinutes >= 5 && data.durationMinutes <= 90
+        && (data.status in ['active', 'completed', 'ended', 'interrupted'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuranProgress(data) {
+      return data.keys().hasAll([
+          'userId', 'lastSurah', 'lastAyah', 'dailyGoalPages',
+          'pagesReadToday', 'bookmarkedSurahs', 'duaFavoriteIds', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'lastSurah', 'lastAyah', 'dailyGoalPages',
+          'pagesReadToday', 'bookmarkedSurahs', 'duaFavoriteIds', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.lastSurah is number && data.lastSurah >= 1 && data.lastSurah <= 114
+        && data.lastAyah is number && data.lastAyah >= 1 && data.lastAyah <= 286
+        && data.dailyGoalPages is number && data.dailyGoalPages >= 1 && data.dailyGoalPages <= 100
+        && data.pagesReadToday is number && data.pagesReadToday >= 0 && data.pagesReadToday <= 604
+        && isValidIntList(data.bookmarkedSurahs, 114)
+        && isValidStringList(data.duaFavoriteIds, 100)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyLink(data) {
+      return data.keys().hasAll([
+          'parentUid', 'childUid', 'childLabel', 'status',
+          'shareConsistencyOnly', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'parentUid', 'childUid', 'childLabel', 'status',
+          'shareConsistencyOnly', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.parentUid)
+        && isValidId(data.childUid)
+        && data.parentUid != data.childUid
+        && data.childLabel is string && data.childLabel.size() >= 1 && data.childLabel.size() <= 60
+        && (data.status in ['pending', 'active', 'revoked'])
+        && data.shareConsistencyOnly == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().subscriptionTier == existing().subscriptionTier
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'onboardingCompleted', 'theme', 'language',
+          'location', 'prayerSettings', 'lockSettings', 'protectedAppIds',
+          'ramadanSettings', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /prayerHistory/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidPrayerHistoryDay(incoming())
+          && incoming().dateKey == dateKey
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidPrayerHistoryDay(incoming())
+          && incoming().userId == existing().userId
+          && incoming().dateKey == existing().dateKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'prayers', 'protectedMinutes', 'distractionsBlocked', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+      }
+
+      match /focusSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidFocusSession(incoming())
+          && incoming().status == 'active'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidFocusSession(incoming())
+          && existing().status == 'active'
+          && (incoming().status in ['completed', 'cancelled'])
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'endedAtIso', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+
+      match /lockEvents/{eventId} {
+        allow get: if isValidId(userId) && isValidId(eventId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(eventId)
+          && isOwner(userId)
+          && isValidLockEvent(incoming())
+          && incoming().userId == userId
+          && incoming().status == 'active'
+          && incoming().completed == false
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(eventId)
+          && isOwner(userId)
+          && isValidLockEvent(incoming())
+          && existing().status == 'active'
+          && (incoming().status in ['completed', 'ended', 'interrupted'])
+          && incoming().userId == existing().userId
+          && incoming().prayerKey == existing().prayerKey
+          && incoming().dateKey == existing().dateKey
+          && incoming().lockStartedAtIso == existing().lockStartedAtIso
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'completed', 'completionMethod', 'unlockedAtIso', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(eventId) && isOwner(userId);
+      }
+
+      match /quranState/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidQuranProgress(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidQuranProgress(incoming())
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'lastSurah', 'lastAyah', 'dailyGoalPages', 'pagesReadToday',
+            'bookmarkedSurahs', 'duaFavoriteIds', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+    }
+
+    match /familyLinks/{linkId} {
+      allow get: if isValidId(linkId)
+        && isVerifiedUser()
+        && (existing().parentUid == request.auth.uid || existing().childUid == request.auth.uid);
+      allow list: if isVerifiedUser()
+        && (existing().parentUid == request.auth.uid || existing().childUid == request.auth.uid);
+      allow create: if isValidId(linkId)
+        && isVerifiedUser()
+        && isValidFamilyLink(incoming())
+        && incoming().parentUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(linkId)
+        && isVerifiedUser()
+        && isValidFamilyLink(incoming())
+        && existing().status != 'revoked'
+        && incoming().parentUid == existing().parentUid
+        && incoming().childUid == existing().childUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().childUid == request.auth.uid && existing().status == 'pending' && incoming().status == 'active' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          ((existing().parentUid == request.auth.uid || existing().childUid == request.auth.uid) && incoming().status == 'revoked' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isValidId(linkId)
+        && isVerifiedUser()
+        && (existing().parentUid == request.auth.uid || existing().childUid == request.auth.uid);
+    }
+  }
+}

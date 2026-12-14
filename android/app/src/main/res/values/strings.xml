@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PrayFirst</string>
+    <string name="salah_lock_kicker">Time for Salah</string>
+    <string name="salah_lock_pending_kicker">Missed Prayer Check-In</string>
+    <string name="salah_lock_active_subtitle">Salah Lock is active.</string>
+    <string name="salah_lock_prompt">Complete your prayer to continue.</string>
+    <string name="salah_lock_pending_prompt">Confirm honestly to close this pending prayer session and continue.</string>
+    <string name="salah_lock_complete_cta">Complete Salah</string>
+    <string name="salah_lock_i_prayed_cta">I Prayed</string>
+    <string name="salah_lock_i_didnt_pray_cta">I Didn\'t Pray</string>
+    <string name="salah_lock_back_cta">Back</string>
+    <string name="focus_lock_kicker">Focus Mode is ON</string>
+    <string name="focus_lock_subtitle">You are currently in a Focus Mode session.</string>
+    <string name="focus_lock_continue_cta">Continue Focus</string>
+    <string name="focus_lock_finish_cta">Finish Focus Mode</string>
+    <string name="focus_confirm_title">Are you sure you want to finish Focus Mode?</string>
+    <string name="focus_confirm_desc">Finishing now will unlock all your selected applications.</string>
+    <string name="focus_confirm_keep_cta">Keep Focusing</string>
+    <string name="focus_confirm_finish_cta">Finish Mode</string>
+    <string name="protection_channel_name">Salah Lock &amp; Focus Protection</string>
+    <string name="protection_channel_desc">Keeps prayer-time and Focus Mode app protection active on your schedule.</string>
+</resources>
